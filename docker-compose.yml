@@ -242,6 +242,10 @@ services:
           http://elasticsearch:9200/_index_template/library-logs-retention \
           -H 'Content-Type: application/json' \
           -d '{"index_patterns":["library-logs-*"],"priority":500,"data_stream":{},"template":{"lifecycle":{"data_retention":"30d"}}}' && \
+        curl -sf -u elastic:${ELASTIC_PASSWORD} -X PUT \
+          http://elasticsearch:9200/_index_template/library-logs-suricata \
+          -H 'Content-Type: application/json' \
+          -d '{"index_patterns":["library-logs-suricata-*"],"priority":600,"data_stream":{},"template":{"lifecycle":{"data_retention":"30d"},"mappings":{"properties":{"ip":{"type":"ip"},"suricata":{"properties":{"src_ip":{"type":"ip"},"dest_ip":{"type":"ip"},"blocked":{"type":"boolean"}}},"geoip":{"properties":{"location":{"type":"geo_point"}}}}}}}' && \
         (curl -s -u elastic:${ELASTIC_PASSWORD} -X PUT \
           'http://elasticsearch:9200/_data_stream/library-logs-*/_lifecycle' \
           -H 'Content-Type: application/json' \
