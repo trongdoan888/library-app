@@ -168,8 +168,10 @@ services:
     logging: *default-logging
     volumes:
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro   # tao bang deploy/nginx/gen-cert.sh
     ports:
       - "80:80"
+      - "443:443"
     depends_on:
       - backend
       - frontend
