@@ -39,11 +39,21 @@ filebeat.inputs:
           target: "suricata"
           add_error_key: true
     fields_under_root: true
-    fields: {log_source: suricata_ids}
+    fields: {log_source: suricata}
     processors:
       - drop_event:
           when.not.equals:
             suricata.event_type: alert
+  # ModSecurity audit (JSON mỗi dòng). transaction.id == request_id của nginx.
+  - type: filestream
+    id: modsec-audit
+    paths: ["/var/log/nginx/modsec_audit.json"]
+    parsers:
+      - ndjson:
+          target: "modsec"
+          add_error_key: true
+    fields_under_root: true
+    fields: {log_source: modsec}
 
 processors:
   - add_host_metadata: ~

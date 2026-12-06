@@ -43,6 +43,67 @@ services:
       - pg_0_data:/bitnami/postgresql
     restart: always
 
+  # nginx + ModSecurity của VM2 (Keepalived backup). Cùng nginx.conf với VM1:
+  # "backend"/"frontend" trỏ về VM1 qua extra_hosts thay vì mạng compose.
+  # Cổng 3000/8000 trên VM1 chỉ mở cho VM2 (deploy/nginx/lock-app-ports.sh).
+  nginx:
+    image: owasp/modsecurity-crs:nginx-alpine
+    container_name: library_nginx
+    logging: *default-logging
+    environment:
+      MODSEC_RULE_ENGINE: ${MODSEC_RULE_ENGINE:-DetectionOnly}
+      MODSEC_AUDIT_LOG_FORMAT: JSON
+      MODSEC_AUDIT_LOG_TYPE: Serial
+      MODSEC_AUDIT_LOG: /var/log/nginx/modsec_audit.json
+    extra_hosts:
+      - "backend:${VM1_IP}"
+      - "frontend:${VM1_IP}"
+    # Image non-root, PORT/SSL_PORT giu mac dinh 8080/8443 (image tu choi <1024) nhung
+    # nginx.conf cua ta listen 80/443 that - Docker mac dinh cho non-root bind cong thap.
+    # Healthcheck mac dinh cua image tro 8443 nen thay bang cong 443.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sk -A healthcheck https://localhost/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/templates/nginx.conf.template:ro   # image render template -> nginx.conf
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro   # cùng cert với VM1 (SAN có VIP)
+      - nginx_logs:/var/log/nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      log-perms:
+        condition: service_completed_successfully
+    restart: always
+
+  log-perms:
+    image: busybox:1.36
+    container_name: library_log_perms
+    # Xoa symlink access.log/error.log -> stdout cua image (volume copy chung ra),
+    # neu khong nginx ghi ra stdout va CrowdSec khong co file de doc.
+    command: sh -c "rm -f /logs/access.log /logs/error.log; chmod 777 /logs"
+    volumes:
+      - nginx_logs:/logs
+    restart: "no"
+
+  # Suricata IPS cho VM2: cùng cấu hình VM1 (xem deploy/LOGGING.md). Bật NFQUEUE
+  # bằng deploy/suricata/ips-iptables.sh và SURICATA_ARGS="-q 0" trong .env.
+  suricata:
+    image: jasonish/suricata:7.0
+    container_name: suricata_ids
+    logging: *default-logging
+    network_mode: host
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    entrypoint: ["suricata"]
+    command: -c /etc/suricata/suricata.yaml ${SURICATA_ARGS:--i ${SURICATA_IFACE:-eth0}}
+    volumes:
+      - ./deploy/suricata/suricata.yaml:/etc/suricata/suricata.yaml:ro
+      - ./deploy/suricata/rules:/etc/suricata/rules:ro
+      - suricata_logs:/var/log/suricata
+    restart: always
+
   # Ship pg-0's stdout to the Logstash trên VM1 qua LAN (xem deploy/LOGGING.md).
   # Cần mở port 5044 trên ufw của VM1 cho subnet LAN, giống cách 5432 đã mở
   # (HA-3VM.md mục 0.4) - script này không tự làm việc đó.
@@ -65,7 +126,11 @@ services:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /var/log:/host/var/log:ro
+      - suricata_logs:/var/log/suricata:ro
+      - nginx_logs:/var/log/nginx:ro
     restart: always
 
 volumes:
   pg_0_data:
+  nginx_logs:
+  suricata_logs:
