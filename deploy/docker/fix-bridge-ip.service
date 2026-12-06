@@ -1,0 +1,8 @@
+[Unit]
+Description=Restore IPv4 gateway on Docker bridges
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/fix-bridge-ip.sh
