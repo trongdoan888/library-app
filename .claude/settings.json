@@ -9,7 +9,23 @@
       "Bash(cp \"C:/Users/doant/Downloads/Logging__Security_Monitoring___Library_App_v2 \\(3\\).pptx\" \"C:/Users/doant/AppData/Local/Temp/claude/c--Users-doant-OneDrive-Documents-Desktop-library-app/1a5b40d2-2d8e-4871-9526-e0ba8c58a41a/scratchpad/work/orig.pptx\")",
       "Bash(python -m markitdown \"C:/Users/doant/AppData/Local/Temp/claude/c--Users-doant-OneDrive-Documents-Desktop-library-app/1a5b40d2-2d8e-4871-9526-e0ba8c58a41a/scratchpad/work/orig.pptx\")",
       "Bash(python -c \"import pptx;print\\(pptx.__version__\\)\")",
-      "Bash(python -I -c ' *)"
+      "Bash(python -I -c ' *)",
+      "WebFetch(domain:chatgpt.com)",
+      "Bash(git -C backend_library status --short)",
+      "Bash(git -C backend_library diff)",
+      "Bash(docker version *)",
+      "Bash(MSYS_NO_PATHCONV=1 sh deploy/nginx/gen-cert.sh 192.168.111.136)",
+      "Bash(openssl x509 *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "mcp__claude_ai_Claude_Docs__guide",
+      "mcp__claude_ai_Claude_Docs__read",
+      "Bash(ssh -o BatchMode=yes -o ConnectTimeout=3 192.168.111.136 true)",
+      "Bash(ping -n 1 -w 1000 192.168.111.136)",
+      "Bash(python -)",
+      "Bash(python -c \"import yaml\")",
+      "Bash(git push *)",
+      "Bash(python -c \"import paramiko;print\\(paramiko.__version__\\)\")"
     ]
   }
 }

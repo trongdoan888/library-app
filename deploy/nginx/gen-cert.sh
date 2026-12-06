@@ -11,3 +11,4 @@ for h in "$@"; do
 done
 openssl req -x509 -nodes -newkey rsa:2048 -days 825 -keyout certs/tls.key -out certs/tls.crt \
   -subj "/CN=$H" -addext "subjectAltName=$SAN"
+chmod 644 certs/tls.key   # image chay nginx non-root, can doc duoc key (self-signed, lab)
