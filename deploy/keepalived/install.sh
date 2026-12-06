@@ -4,7 +4,10 @@
 set -eu
 [ "$(id -u)" -eq 0 ] || { echo "can sudo" >&2; exit 1; }
 ROLE=${1:?usage: install.sh vm1|vm2 [iface]}; IF=${2:-ens33}
-D=$(cd "$(dirname "$0")" && pwd); . "$D/../../.env"
+D=$(cd "$(dirname "$0")" && pwd)
+# Khong `source` .env: gia tri khac (vd DJANGO_SECRET_KEY) co ky tu dac biet lam vo shell.
+env_get() { sed -n "s/^$1=//p" "$D/../../.env" | tail -n1; }
+VM1_IP=$(env_get VM1_IP); VM2_IP=$(env_get VM2_IP); VIP=$(env_get VIP); KEEPALIVED_PASS=$(env_get KEEPALIVED_PASS)
 : "${VIP:?dat VIP trong .env}"; : "${KEEPALIVED_PASS:?dat KEEPALIVED_PASS trong .env}"
 case $ROLE in
   vm1) RID=VM1; ST=MASTER; PRIO=101; SRC=$VM1_IP; PEER=$VM2_IP ;;
