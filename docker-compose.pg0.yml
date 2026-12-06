@@ -59,7 +59,7 @@ services:
       - "backend:${VM1_IP}"
       - "frontend:${VM1_IP}"
     volumes:
-      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/nginx/nginx.conf:/etc/nginx/templates/nginx.conf.template:ro   # image render template -> nginx.conf
       - ./deploy/nginx/certs:/etc/nginx/certs:ro   # cùng cert với VM1 (SAN có VIP)
       - nginx_logs:/var/log/nginx
     ports:
