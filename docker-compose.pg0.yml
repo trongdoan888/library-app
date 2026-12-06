@@ -53,16 +53,19 @@ services:
     environment:
       MODSEC_RULE_ENGINE: ${MODSEC_RULE_ENGINE:-DetectionOnly}
       MODSEC_AUDIT_LOG_FORMAT: JSON
-      PORT: "80"
-      SSL_PORT: "443"   # healthcheck cua image curl https://localhost:$SSL_PORT/healthz
       MODSEC_AUDIT_LOG_TYPE: Serial
       MODSEC_AUDIT_LOG: /var/log/nginx/modsec_audit.json
     extra_hosts:
       - "backend:${VM1_IP}"
       - "frontend:${VM1_IP}"
-    # Image mac dinh non-root va tu choi PORT<1024; master chay root de bind 80/443
-    # (suricata NFQUEUE o DOCKER-USER khop dport 80), worker ha xuong user nginx.
-    user: root
+    # Image non-root, PORT/SSL_PORT giu mac dinh 8080/8443 (image tu choi <1024) nhung
+    # nginx.conf cua ta listen 80/443 that - Docker mac dinh cho non-root bind cong thap.
+    # Healthcheck mac dinh cua image tro 8443 nen thay bang cong 443.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sk -A healthcheck https://localhost/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     volumes:
       - ./deploy/nginx/nginx.conf:/etc/nginx/templates/nginx.conf.template:ro   # image render template -> nginx.conf
       - ./deploy/nginx/certs:/etc/nginx/certs:ro   # cùng cert với VM1 (SAN có VIP)
