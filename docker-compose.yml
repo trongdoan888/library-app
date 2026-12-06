@@ -134,8 +134,11 @@ services:
       # backend nối pgpool qua mạng compose (tên service), không đổi khi failover.
       POSTGRES_HOST: pgpool
       POSTGRES_PORT: 5432
-    # Không publish port 8000 ra host nữa - chỉ nginx (và các container khác
-    # trong mạng compose) gọi tới backend qua tên service "backend:8000".
+    # Publish trên IP LAN của VM1 để nginx của VM2 (Keepalived backup) proxy về.
+    # Docker bỏ qua INPUT nên PHẢI chạy deploy/nginx/lock-app-ports.sh để chỉ
+    # cho VM2 vào (xem deploy/SECURITY-LAYER.md).
+    ports:
+      - "${VM1_IP}:8000:8000"
     restart: always
     depends_on:
       pgpool:
@@ -149,7 +152,8 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     container_name: library_frontend
     logging: *default-logging
-    # Không publish port 3000 ra host nữa - chỉ nginx gọi tới qua "frontend:3000".
+    ports:
+      - "${VM1_IP}:3000:3000"
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     depends_on:
@@ -163,18 +167,59 @@ services:
   # của Next.js không có được vì nó chạy trước khi response hoàn tất) tự được
   # Filebeat thu qua autodiscover như mọi container "library_*" khác.
   nginx:
-    image: nginx:1.27-alpine
+    image: owasp/modsecurity-crs:nginx-alpine   # nginx + ModSecurity v3 + OWASP CRS
     container_name: library_nginx
     logging: *default-logging
+    environment: &modsec-env
+      # DetectionOnly 1-2 ngay roi doi sang On trong .env (xem SECURITY-LAYER.md).
+      MODSEC_RULE_ENGINE: ${MODSEC_RULE_ENGINE:-DetectionOnly}
+      MODSEC_AUDIT_LOG_FORMAT: JSON
+      MODSEC_AUDIT_LOG_TYPE: Serial
+      MODSEC_AUDIT_LOG: /var/log/nginx/modsec_audit.json
     volumes:
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./deploy/nginx/certs:/etc/nginx/certs:ro   # tao bang deploy/nginx/gen-cert.sh
+      - nginx_logs:/var/log/nginx
     ports:
       - "80:80"
       - "443:443"
     depends_on:
-      - backend
-      - frontend
+      log-perms:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+      frontend:
+        condition: service_started
+    restart: always
+
+  # Worker nginx (khong phai root) can ghi duoc modsec_audit.json trong volume moi.
+  log-perms:
+    image: busybox:1.36
+    container_name: library_log_perms
+    command: chmod 777 /logs
+    volumes:
+      - nginx_logs:/logs
+    restart: "no"
+
+  # CrowdSec engine: doc access.log cua nginx, ra quyet dinh ban IP. Chan that do
+  # bouncer tren host (deploy/crowdsec/install-bouncer.sh). Chi chay tren VM1.
+  crowdsec:
+    image: crowdsecurity/crowdsec:latest
+    container_name: library_crowdsec
+    logging: *default-logging
+    environment:
+      COLLECTIONS: "crowdsecurity/nginx crowdsecurity/linux"
+      BOUNCER_KEY_firewall: ${CROWDSEC_BOUNCER_KEY:?dat CROWDSEC_BOUNCER_KEY trong .env}
+    volumes:
+      - ./deploy/crowdsec/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - ./deploy/crowdsec/lan-whitelist.yaml:/etc/crowdsec/parsers/s02-enrich/lan-whitelist.yaml:ro
+      - nginx_logs:/var/log/nginx:ro
+      - crowdsec_db:/var/lib/crowdsec/data
+      - crowdsec_config:/etc/crowdsec
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - nginx
     restart: always
 
   suricata:
@@ -315,6 +360,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /var/log:/host/var/log:ro
       - suricata_logs:/var/log/suricata:ro
+      - nginx_logs:/var/log/nginx:ro
     depends_on:
       logstash:
         condition: service_started
@@ -325,6 +371,9 @@ volumes:
   pgadmin_data:
   es_data:
   suricata_logs:
+  nginx_logs:
+  crowdsec_db:
+  crowdsec_config:
 
   # Thư mục trên máy thật Windows, chia sẻ qua SMB.
   # Trên Windows: share thư mục C:\Users\doant\OneDrive\Documents\Desktop\pg-backups
