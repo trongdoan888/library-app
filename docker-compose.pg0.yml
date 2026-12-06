@@ -60,9 +60,9 @@ services:
     extra_hosts:
       - "backend:${VM1_IP}"
       - "frontend:${VM1_IP}"
-    # Image chay non-root: cho bind 80/443 (check-low-port cua image doc sysctl nay).
-    sysctls:
-      net.ipv4.ip_unprivileged_port_start: 0
+    # Image mac dinh non-root va tu choi PORT<1024; master chay root de bind 80/443
+    # (suricata NFQUEUE o DOCKER-USER khop dport 80), worker ha xuong user nginx.
+    user: root
     volumes:
       - ./deploy/nginx/nginx.conf:/etc/nginx/templates/nginx.conf.template:ro   # image render template -> nginx.conf
       - ./deploy/nginx/certs:/etc/nginx/certs:ro   # cùng cert với VM1 (SAN có VIP)
