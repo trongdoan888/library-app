@@ -1,7 +1,0 @@
-# Whitelist LAN lab: khong thi may tan cong demo bi chan va mat ket noi he thong.
-name: local/lan-whitelist
-description: "Whitelist LAN lab"
-whitelist:
-  reason: "LAN lab"
-  cidr:
-    - "192.168.111.0/24"

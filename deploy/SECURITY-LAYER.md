@@ -1,66 +1,58 @@
-# Lớp bảo mật: ModSecurity, CrowdSec, Suricata, Keepalived
+# Lớp bảo mật: ModSecurity (WAF), Suricata IDS + fail2ban, Keepalived
 
-Triển khai theo "Hướng dẫn cài đặt hệ thống giám sát Suricata, ModSecurity, Keepalived",
-nhưng chạy trong Docker (cùng cách repo đang làm) thay vì cài lên host.
-Khác hướng dẫn gốc: nginx+ModSecurity là image `owasp/modsecurity-crs:nginx-alpine`
-(không biên dịch module); Suricata VM1 đã có sẵn (xem LOGGING.md), VM2 thêm mới;
-CrowdSec engine là container, chỉ bouncer cài trên host; log file cho CrowdSec dùng
-định dạng `combined` (parser nginx của CrowdSec không đọc được format `$remote_port` ở mục 2.4).
+Mô hình: **Suricata chạy IDS** (chỉ phát hiện, ghi `eve.json`), **fail2ban** trên host đọc alert
+của luật tự viết (sid 100xxxx trong `deploy/suricata/rules/local.rules`) rồi ban IP bằng iptables.
+**ModSecurity + OWASP CRS** trong nginx chặn tấn công web ở HTTPS. **Keepalived** giữ VIP.
+nginx, Suricata chạy trong Docker; fail2ban và Keepalived cài trên host.
 
 | | VM1 (.136) | VM2 (.140) |
 |---|---|---|
 | nginx + ModSecurity | container | container (proxy về VM1 qua `extra_hosts`) |
-| Suricata IPS | container (có sẵn) | container (mới) |
-| CrowdSec | engine + bouncer host | không |
+| Suricata IDS | container | container |
+| fail2ban | host | host |
 | Keepalived | host, MASTER 101 | host, BACKUP 100 |
+
+Ghi chú:
+- nginx dùng image `owasp/modsecurity-crs:nginx-alpine`; `nginx.conf` mount làm template của image.
+- ban ở cả `INPUT` và `DOCKER-USER` (cổng publish của Docker không đi qua `INPUT`).
+- `ignoreip` trong `jail.local.tpl` có LAN `192.168.111.0/24`: xoá dòng đó khi muốn thử ban thật từ máy trong LAN.
+- Suricata nghe cổng 80 (chỉ redirect sang HTTPS); nội dung HTTPS do ModSecurity xử lý.
 
 ## 1. VM1
 
 ```bash
 cd ~/library-app && git pull
-# .env: thêm các biến mới ở cuối .env.example (CROWDSEC_BOUNCER_KEY: openssl rand -hex 32)
+# .env: các biến mới ở cuối .env.example; không đặt SURICATA_ARGS (IDS)
 sh deploy/nginx/gen-cert.sh 192.168.111.200 192.168.111.136 192.168.111.140   # SAN có VIP
-docker compose up -d
+docker compose up -d --remove-orphans
 sudo ./deploy/nginx/lock-app-ports.sh 192.168.111.140      # chỉ VM2 vào 3000/8000
-sudo CROWDSEC_BOUNCER_KEY=<giá trị trong .env> ./deploy/crowdsec/install-bouncer.sh
-sudo ./deploy/suricata/ips-iptables.sh on && sudo netfilter-persistent save
+sudo ./deploy/suricata/ips-iptables.sh off                  # gỡ NFQUEUE (IPS cũ)
+sudo ./deploy/fail2ban/install.sh
 ```
 
 Kiểm tra:
 ```bash
-curl -sk -o /dev/null -w "%{http_code}\n" "https://192.168.111.136/?id=1%27%20OR%201%3D1--"   # 200/302 (DetectionOnly)
+curl -sk -o /dev/null -w "%{http_code}\n" "https://192.168.111.136/?id=1%27%20OR%201%3D1--"   # 200 (DetectionOnly)
 docker exec library_nginx tail -n1 /var/log/nginx/modsec_audit.json | python3 -m json.tool | head -30
-docker exec library_crowdsec cscli metrics         # acquisition đọc được access.log
-docker exec library_crowdsec cscli bouncers list   # bouncer "firewall" Valid
+sudo fail2ban-client status suricata-local
+sudo fail2ban-client set suricata-local banip 203.0.113.50 && sudo iptables -S | grep f2b; sudo fail2ban-client set suricata-local unbanip 203.0.113.50
 ```
-Sau 1-2 ngày xử lý false positive (rule nào chặn nhầm: tìm id trong `modsec_audit.json`), đặt
-`MODSEC_RULE_ENGINE=On` trong `.env`, `docker compose up -d nginx`, thử lại → phải 403.
-Suricata: `curl -m 5 "http://192.168.111.136/?x=1%20UNION%20SELECT"` treo, có alert trong eve.json.
-Chặn CrowdSec thử: `docker exec library_crowdsec cscli decisions add --ip 203.0.113.50 --duration 5m` (LAN đã whitelist).
+Sau 1-2 ngày xử lý false positive, đặt `MODSEC_RULE_ENGINE=On` trong `.env`, `docker compose up -d nginx` → request tấn công phải 403.
 
-## 2. VM2 (chỉ sau khi VM1 ổn)
+## 2. VM2
 
 ```bash
-cd ~/library-app && git pull
-# copy deploy/nginx/certs/ và .env từ VM1 (cùng cert, SAN có VIP)
+cd ~/library-app && git pull            # hoặc để GitOps kéo
+# copy deploy/nginx/certs/ từ VM1; .env có SURICATA_IFACE=ens33
 docker compose -f docker-compose.pg0.yml up -d
-sudo ./deploy/suricata/ips-iptables.sh on && sudo netfilter-persistent save
+sudo ./deploy/fail2ban/install.sh
 ```
-Thử độc lập: lặp lại các `curl` trên với `https://192.168.111.140`.
-Lưu ý `.env` cần `SURICATA_IFACE`/`SURICATA_ARGS` đúng card mạng VM2, và theo dõi CPU/RAM của pg-0.
 
 ## 3. Keepalived (cả hai máy)
 
 ```bash
 sudo ./deploy/keepalived/install.sh vm1      # trên VM1
 sudo ./deploy/keepalived/install.sh vm2      # trên VM2
-ip -br a show ens33                          # VM1 thấy 192.168.111.200/24
 ```
-Failover: `docker stop library_nginx` trên VM1 → ~4-6 s sau VIP sang VM2
-(`ip -br a` trên VM2; `curl -sk https://192.168.111.200/` vẫn trả trang). `docker start library_nginx` → VIP về VM1.
-
-## Chưa kiểm chứng
-
-Chưa chạy được trên VM thật: tên biến `MODSEC_*` và đường dẫn `/etc/modsecurity.d/setup.conf`
-là theo image OWASP CRS chính thức, kiểm bằng `docker logs library_nginx` và `docker exec library_nginx nginx -t`
-ngay lần `up` đầu. Thời gian failover là ước tính, cần đo.
+Failover: `docker stop library_nginx` trên VM1 → VIP sang VM2; `docker start` → VIP về VM1.
+`.env` cần `DJANGO_ALLOWED_HOSTS`/`DJANGO_CSRF_TRUSTED_ORIGINS` gồm IP VM2 và VIP.

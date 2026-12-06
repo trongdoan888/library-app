@@ -81,9 +81,7 @@ services:
   log-perms:
     image: busybox:1.36
     container_name: library_log_perms
-    # Xoa symlink access.log/error.log -> stdout cua image (volume copy chung ra),
-    # neu khong nginx ghi ra stdout va CrowdSec khong co file de doc.
-    command: sh -c "rm -f /logs/access.log /logs/error.log; chmod 777 /logs"
+    command: chmod 777 /logs
     volumes:
       - nginx_logs:/logs
     restart: "no"

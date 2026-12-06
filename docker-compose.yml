@@ -204,33 +204,10 @@ services:
   log-perms:
     image: busybox:1.36
     container_name: library_log_perms
-    # Xoa symlink access.log/error.log -> stdout cua image (volume copy chung ra),
-    # neu khong nginx ghi ra stdout va CrowdSec khong co file de doc.
-    command: sh -c "rm -f /logs/access.log /logs/error.log; chmod 777 /logs"
+    command: chmod 777 /logs
     volumes:
       - nginx_logs:/logs
     restart: "no"
-
-  # CrowdSec engine: doc access.log cua nginx, ra quyet dinh ban IP. Chan that do
-  # bouncer tren host (deploy/crowdsec/install-bouncer.sh). Chi chay tren VM1.
-  crowdsec:
-    image: crowdsecurity/crowdsec:latest
-    container_name: library_crowdsec
-    logging: *default-logging
-    environment:
-      COLLECTIONS: "crowdsecurity/nginx crowdsecurity/linux"
-      BOUNCER_KEY_firewall: ${CROWDSEC_BOUNCER_KEY:?dat CROWDSEC_BOUNCER_KEY trong .env}
-    volumes:
-      - ./deploy/crowdsec/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
-      - ./deploy/crowdsec/lan-whitelist.yaml:/etc/crowdsec/parsers/s02-enrich/lan-whitelist.yaml:ro
-      - nginx_logs:/var/log/nginx:ro
-      - crowdsec_db:/var/lib/crowdsec/data
-      - crowdsec_config:/etc/crowdsec
-    ports:
-      - "127.0.0.1:8080:8080"
-    depends_on:
-      - nginx
-    restart: always
 
   suricata:
     image: jasonish/suricata:7.0
@@ -382,8 +359,6 @@ volumes:
   es_data:
   suricata_logs:
   nginx_logs:
-  crowdsec_db:
-  crowdsec_config:
 
   # Thư mục trên máy thật Windows, chia sẻ qua SMB.
   # Trên Windows: share thư mục C:\Users\doant\OneDrive\Documents\Desktop\pg-backups
