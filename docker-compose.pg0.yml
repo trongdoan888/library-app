@@ -53,6 +53,7 @@ services:
     environment:
       MODSEC_RULE_ENGINE: ${MODSEC_RULE_ENGINE:-DetectionOnly}
       MODSEC_AUDIT_LOG_FORMAT: JSON
+      SSL_PORT: "443"   # healthcheck cua image curl https://localhost:$SSL_PORT/healthz
       MODSEC_AUDIT_LOG_TYPE: Serial
       MODSEC_AUDIT_LOG: /var/log/nginx/modsec_audit.json
     extra_hosts:
