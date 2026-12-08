@@ -9,7 +9,42 @@
       "Bash(cp \"C:/Users/doant/Downloads/Logging__Security_Monitoring___Library_App_v2 \\(3\\).pptx\" \"C:/Users/doant/AppData/Local/Temp/claude/c--Users-doant-OneDrive-Documents-Desktop-library-app/1a5b40d2-2d8e-4871-9526-e0ba8c58a41a/scratchpad/work/orig.pptx\")",
       "Bash(python -m markitdown \"C:/Users/doant/AppData/Local/Temp/claude/c--Users-doant-OneDrive-Documents-Desktop-library-app/1a5b40d2-2d8e-4871-9526-e0ba8c58a41a/scratchpad/work/orig.pptx\")",
       "Bash(python -c \"import pptx;print\\(pptx.__version__\\)\")",
-      "Bash(python -I -c ' *)"
+      "Bash(python -I -c ' *)",
+      "WebFetch(domain:chatgpt.com)",
+      "Bash(git -C backend_library status --short)",
+      "Bash(git -C backend_library diff)",
+      "Bash(docker version *)",
+      "Bash(MSYS_NO_PATHCONV=1 sh deploy/nginx/gen-cert.sh 192.168.111.136)",
+      "Bash(openssl x509 *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "mcp__claude_ai_Claude_Docs__guide",
+      "mcp__claude_ai_Claude_Docs__read",
+      "Bash(ssh -o BatchMode=yes -o ConnectTimeout=3 192.168.111.136 true)",
+      "Bash(ping -n 1 -w 1000 192.168.111.136)",
+      "Bash(python -)",
+      "Bash(python -c \"import yaml\")",
+      "Bash(git push *)",
+      "Bash(python -c \"import paramiko;print\\(paramiko.__version__\\)\")",
+      "Bash(PW=trong python -I -X utf8 ssh.py 192.168.111.136 trong 'cd ~/library-app && git pull --ff-only 2>&1 | tail -3 && grep -q ^CROWDSEC_BOUNCER_KEY .env || printf \"\\\\nMODSEC_RULE_ENGINE=DetectionOnly\\\\nCROWDSEC_BOUNCER_KEY=$\\(openssl rand -hex 32\\)\\\\nVIP=192.168.111.200\\\\nKEEPALIVED_PASS=$\\(openssl rand -hex 4\\)\\\\n\" >> .env; tail -4 .env | sed \"s/=.*/=<set>/\"; sh deploy/nginx/gen-cert.sh 192.168.111.200 192.168.111.136 192.168.111.140 2>&1 | tail -2; ls deploy/nginx/certs; docker compose config -q && echo compose-ok')",
+      "Bash(PW=trong T=900 python -I -X utf8 ssh.py 192.168.111.136 trong 'cd ~/library-app && docker compose pull nginx crowdsec log-perms 2>&1 | tail -4; docker compose up -d backend frontend nginx log-perms crowdsec filebeat logstash 2>&1 | tail -15; sleep 8; docker ps --format \"{{.Names}} {{.Status}}\" | grep -E \"nginx|crowdsec|log_perms\"; docker logs library_nginx 2>&1 | tail -15')",
+      "Bash(PW=trong python -I -X utf8 ssh.py 192.168.111.136 trong 'docker ps -a --format \"{{.Names}} {{.Status}}\" | grep -E \"nginx|backend|frontend|crowdsec|pgpool|log_perms\"; docker logs --tail 15 library_pgpool 2>&1')",
+      "Bash(PW=trong python -I -X utf8 ssh.py 192.168.111.136 trong 'docker start library_backend library_frontend library_nginx library_crowdsec; sleep 6; docker ps --format \"{{.Names}} {{.Status}}\" | grep -E \"nginx|backend|frontend|crowdsec\"; docker logs --tail 15 library_nginx 2>&1')",
+      "Bash(PW=pg0 python -I -X utf8 ssh.py 192.168.111.140 pg0 'hostname; docker ps -a --format \"{{.Names}} {{.Status}}\"; ss -ltn | grep 5432; cd ~/library-app && git status -sb | head -3')",
+      "Bash(PW=trong python -I -X utf8 ssh.py 192.168.111.136 trong 'docker logs --tail 6 library_nginx 2>&1 | tail -6; docker run --rm --entrypoint sh owasp/modsecurity-crs:nginx-alpine -c \"ls /etc/nginx /etc/nginx/templates /etc/nginx/templates/modsecurity.d; cat /etc/nginx/templates/modsecurity.d/setup.conf.template | head -20; head -12 /etc/nginx/templates/nginx.conf.template; grep -rn MODSEC_AUDIT_LOG /etc/nginx/templates | head; ls /var/log /var/log/nginx; id nginx; grep -n \\\\\"^user\\\\\" /etc/nginx/templates/nginx.conf.template\"')",
+      "Bash(PW=pg0 python -I -X utf8 ssh.py 192.168.111.140 pg0 'sudo ufw status | head -8; sudo iptables -S INPUT | head')",
+      "Bash(PW=trong python -I -X utf8 ssh.py 192.168.111.136 trong 'docker run --rm --entrypoint sh owasp/modsecurity-crs:nginx-alpine -c \"cat /etc/nginx/templates/nginx.conf.template | head -40; sed -n 30,70p /docker-entrypoint.d/20-envsubst-on-templates.sh; ls -la /etc/modsecurity.d /etc/nginx/modsecurity.d 2>&1 | head; grep -rn modsecurity /etc/nginx/templates/conf.d | head -5; ls -ld /var/log/modsecurity\"; timeout 4 nc -zv 192.168.111.140 5432 2>&1; timeout 4 nc -zv 192.168.111.142 5432 2>&1; ping -c1 -W1 192.168.111.142 | tail -2')",
+      "Bash(PW=trong python -I -X utf8 ssh.py 192.168.111.136 trong 'docker logs library_nginx 2>&1 | grep -iE \"emerg|error|fail|can.t|unknown\" | tail -8')",
+      "Bash(PW=trong python -I -X utf8 ssh.py 192.168.111.136 trong 'sleep 5; docker ps -a --format \"{{.Names}} {{.Status}}\" | grep -E \"nginx|backend|frontend|pgpool\"; ss -ltn | grep -E \":\\(80|443|3000|8000\\) \"; curl -sk -o /dev/null -m 10 -w \"%{http_code}\\\\n\" https://192.168.111.136/; docker logs --tail 6 library_backend 2>&1; docker logs --tail 4 library_nginx 2>&1')",
+      "Bash(PW=trong python -I -X utf8 ssh.py 192.168.111.136 trong 'curl -svk -m 8 https://127.0.0.1/ -o /dev/null 2>&1 | tail -12; sudo iptables -S | grep -E \"NFQUEUE|DOCKER-USER\"; docker exec library_nginx ls -la /var/log/nginx; docker exec library_nginx tail -3 /var/log/nginx/error.log')",
+      "Bash(T=30 PW=trong timeout 40 python -I -X utf8 ssh.py 192.168.111.136 trong 'timeout 10 curl -sk -m 8 -o /dev/null -w \"%{http_code}\\\\n\" https://127.0.0.1/; sudo iptables -S DOCKER-USER; timeout 10 docker exec library_nginx tail -3 /var/log/nginx/error.log')",
+      "Bash(T=30 PW=trong timeout 40 python -I -X utf8 ssh.py 192.168.111.136 trong 'timeout 10 curl -svk -m 6 https://127.0.0.1/ -o /dev/null 2>&1 | tail -8; timeout 5 docker logs --tail 5 library_nginx 2>&1; timeout 5 docker top library_nginx | head')",
+      "Bash(T=60 PW=trong timeout 70 python -I -X utf8 ssh.py 192.168.111.136 trong 'docker volume inspect library-app_suricata_logs -f \"{{.Mountpoint}}\"; sudo grep \"\\\\\"event_type\\\\\":\\\\\"alert\\\\\"\" /var/lib/docker/volumes/library-app_suricata_logs/_data/eve.json | tail -n1 | cut -c1-420; grep -o \"sid:[0-9]*\" ~/library-app/deploy/suricata/rules/local.rules | tr \"\\\\n\" \" \"; which fail2ban-client')",
+      "Bash(pandoc -t markdown \"Huong-dan-demo-giam-sat-bao-mat.docx\")",
+      "Bash(python3 -)"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\doant\\Downloads"
     ]
   }
 }

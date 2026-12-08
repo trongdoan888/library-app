@@ -55,6 +55,14 @@ filebeat.inputs:
     fields_under_root: true
     fields: {log_source: modsec}
 
+  # Thu thập log của Fail2Ban
+
+  - type: filestream
+    id: fail2ban
+    paths: ["/var/log/fail2ban.log"]
+    fields_under_root: true
+    fields: {log_source: fail2ban}
+
 processors:
   - add_host_metadata: ~
   - add_docker_metadata: ~
