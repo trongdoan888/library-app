@@ -3,22 +3,26 @@ filebeat.autodiscover:
   providers:
     - type: docker
       templates:
+        # Chi lay log can thiet (khop nhanh Logstash): JSON cho backend/nginx,
+        # text thuong cho pgpool/postgres. Bo es/kibana/pgadmin/frontend/pg_backup.
+        # ignore_decoding_error: dong khong phai JSON (runserver, nginx error) van
+        # duoc gui nguyen o message, khong spam log loi cua Filebeat.
         - condition:
-            and:
-              - contains:
-                  docker.container.name: "library_"
-              - not:                                                                                              
-                  or:
-                    - contains:
-                        docker.container.name: "filebeat"
-                    - contains:
-                        docker.container.name: "logstash"
+            regexp:
+              docker.container.name: "^library_(backend|nginx)$"
           config:
             - type: container
               paths:
                 - /var/lib/docker/containers/${data.docker.container.id}/*.log
               json.keys_under_root: true
-              json.add_error_key: true
+              json.ignore_decoding_error: true
+        - condition:
+            regexp:
+              docker.container.name: "^library_(pgpool|pg0|pg1|pg_witness)$"
+          config:
+            - type: container
+              paths:
+                - /var/lib/docker/containers/${data.docker.container.id}/*.log
 
 filebeat.inputs:
   - type: filestream
