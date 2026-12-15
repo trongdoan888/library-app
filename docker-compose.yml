@@ -218,7 +218,9 @@ services:
     # Bo qua entrypoint cua image: no chown /etc/suricata, fail voi mount :ro.
     entrypoint: ["suricata"]
     # IDS mac dinh (-i); IPS: dat SURICATA_ARGS="-q 0" trong .env (xem deploy/LOGGING.md).
-    command: -c /etc/suricata/suricata.yaml ${SURICATA_ARGS:--i ${SURICATA_IFACE:-eth0}}
+# BPF 'host <IP VM nay>': mang VMware chuyen tiep ca traffic gui cho VM khac nen moi VM
+    # tu bat va bao alert trung. Chi ap dung IDS (-i); IPS (-q 0) khong dung BPF.
+    command: -c /etc/suricata/suricata.yaml ${SURICATA_ARGS:--i ${SURICATA_IFACE:-eth0} 'host ${VM1_IP}'}
     volumes:
       - ./deploy/suricata/suricata.yaml:/etc/suricata/suricata.yaml:ro
       - ./deploy/suricata/rules:/etc/suricata/rules:ro
