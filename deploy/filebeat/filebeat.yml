@@ -67,6 +67,14 @@ filebeat.inputs:
     fields_under_root: true
     fields: {log_source: fail2ban}
 
+  # Goi bi chan boi IP da bi fail2ban ban (iptables LOG prefix F2B-BLOCK, xem f2b-blocklog.conf)
+  - type: filestream
+    id: fail2ban-block
+    paths: ["/host/var/log/kern.log"]
+    include_lines: ["F2B-BLOCK"]
+    fields_under_root: true
+    fields: {log_source: fail2ban_block}
+
 processors:
   - add_host_metadata: ~
   - add_docker_metadata: ~

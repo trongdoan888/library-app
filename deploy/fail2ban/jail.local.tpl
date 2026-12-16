@@ -13,6 +13,7 @@ bantime  = 10m
 banaction = iptables-allports[name=f2b-docker, chain=DOCKER-USER]
 action    = %(banaction)s
             iptables-allports[name=f2b-input, chain=INPUT]
+            f2b-blocklog[name=suricata-local, chain=f2b-f2b-docker]
 
 # Brute-force dang nhap qua HTTPS: Suricata khong doc duoc TLS nen doc log Nginx.
 # ignoreip chi gom 3 VM (khong bo ca LAN) de test tu may khac van bi ban that.
@@ -28,3 +29,4 @@ bantime  = 1m
 ignoreip = 127.0.0.1/8 192.168.111.136 192.168.111.140 192.168.111.142
 banaction = iptables-allports[name=f2b-login, chain=DOCKER-USER]
 action    = %(banaction)s
+            f2b-blocklog[name=nginx-login, chain=f2b-f2b-login]

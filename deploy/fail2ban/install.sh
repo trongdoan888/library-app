@@ -12,6 +12,7 @@ LOGIN="$(docker volume inspect library-app_nginx_logs -f '{{.Mountpoint}}')/logi
 apt-get install -y fail2ban
 install -m 644 "$D/suricata-local.conf" /etc/fail2ban/filter.d/suricata-local.conf
 install -m 644 "$D/nginx-login.conf" /etc/fail2ban/filter.d/nginx-login.conf
+install -m 644 "$D/f2b-blocklog.conf" /etc/fail2ban/action.d/f2b-blocklog.conf
 sed -e "s|@EVE@|$EVE|" -e "s|@LOGIN@|$LOGIN|" "$D/jail.local.tpl" > /etc/fail2ban/jail.local
 fail2ban-client -t
 systemctl enable --now fail2ban
